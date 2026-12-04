@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fleet alerts – automated tests</title>
+  <style>
+    body { font: 14px/1.5 ui-monospace, Consolas, monospace; margin: 24px; color: #13304d; }
+    h1 { font: 600 20px "Segoe UI", system-ui, sans-serif; }
+    .summary { font: 600 16px "Segoe UI", system-ui, sans-serif; margin: 12px 0; }
+    .pass { color: #1f7a45; } .fail { color: #b42318; }
+    pre { background: #f4f7fa; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Fleet alerts – automated tests in the browser</h1>
+  <p>Runs the same test files as <code>node test/run-all.js</code>, for machines without a terminal. Open it through <code>node serve.js</code> at <code>http://localhost:8080/test/browser.html</code>.</p>
+  <div class="summary" id="summary">Running…</div>
+  <pre id="output"></pre>
+
+  <script src="../shared/fleet-core.js"></script>
+  <script src="../v3-tested/replay.js"></script>
+  <script src="../v3-tested/sample-replay.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const outputElement = document.getElementById('output');
+      const summaryElement = document.getElementById('summary');
+      const results = { passed: 0, failed: 0 };
+
+      // The small part of Node's assert module the tests use.
+      function fail(message) { throw new Error(message); }
+      const assert = {
+        equal: (actual, expected) => { if (actual !== expected) fail('Expected ' + JSON.stringify(expected) + ' but got ' + JSON.stringify(actual)); },
+        deepEqual: (actual, expected) => { if (JSON.stringify(actual) !== JSON.stringify(expected)) fail('Expected ' + JSON.stringify(expected) + ' but got ' + JSON.stringify(actual)); },
+        match: (text, pattern) => { if (!pattern.test(String(text))) fail('Expected "' + text + '" to match ' + pattern); },
+        throws: (action, pattern) => {
+          try { action(); } catch (error) { if (pattern && !pattern.test(error.message)) fail('Wrong error: ' + error.message); return; }
+          fail('Expected an error');
+        }
+      };
+
+      const modules = {
+        'node:assert/strict': assert,
+        '../shared/fleet-core.js': window.FleetCore,
+        '../v3-tested/replay.js': window.Replay,
+        '../v3-tested/sample-replay.js': window.SAMPLE_REPLAY
+      };
+
+      function writeLine(text) {
+        outputElement.textContent += text + '\n';
+        if (/^\s+ok\s/.test(text)) results.passed++;
+        if (/^\s+FAIL\s/.test(text)) results.failed++;
+      }
+
+      const testConsole = { log: writeLine, error: writeLine };
+      const testProcess = { exitCode: 0 };
+      const requireModule = (name) => {
+        if (!(name in modules)) throw new Error('Unknown module: ' + name);
+        return modules[name];
+      };
+
+      async function runTestFile(path) {
+        const source = await (await fetch(path, { cache: 'no-store' })).text();
+        writeLine('=== ' + path);
+        // Each file runs in its own function scope, like a Node module.
+        new Function('require', 'process', 'console', source)(requireModule, testProcess, testConsole);
+        writeLine('');
+      }
+
+      async function runAll() {
+        try {
+          await runTestFile('fleet-core.test.js');
+          await runTestFile('replay.test.js');
+        } catch (error) {
+          writeLine('Could not run the tests: ' + error.message);
+          results.failed++;
+        }
+        const total = results.passed + results.failed;
+        summaryElement.textContent = results.failed === 0
+          ? 'All ' + total + ' tests passed'
+          : results.failed + ' of ' + total + ' tests failed';
+        summaryElement.className = 'summary ' + (results.failed === 0 ? 'pass' : 'fail');
+        window.testResults = { passed: results.passed, failed: results.failed, output: outputElement.textContent };
+      }
+
+      runAll();
+    })();
+  </script>
+</body>
+</html>

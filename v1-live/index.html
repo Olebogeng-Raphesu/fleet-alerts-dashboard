@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fleet alerts – v1 live view</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../shared/theme.css">
+</head>
+<body class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand">Pace</span>
+      <span class="brand-divider"></span>
+      <span class="product-name">Fleet alerts</span>
+      <span id="connectionStatus" class="status">Connecting…</span>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <section class="card control-bar">
+      <div class="page-title">
+        <h1>Live view</h1>
+        <p class="sub" id="pageSubtitle">Waiting for data…</p>
+        <div class="chips"><span class="chip">v1 · live view</span><span class="chip">Live HSL data</span></div>
+      </div>
+      <form class="toolbar" id="settingsForm" novalidate>
+        <label class="field">Route ID
+          <input id="routeInput" class="input route" type="text" placeholder="Blank = any" title="The route ID is shown when you select a bus, e.g. route ID 4721 for line 721" maxlength="10" autocomplete="off">
+        </label>
+        <label class="field">Max buses
+          <input id="maxVehiclesInput" class="input narrow" type="number" min="1" max="200" step="1" value="15">
+        </label>
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <p class="field-error" id="settingsError" role="alert"></p>
+      </form>
+    </section>
+
+    <main class="workspace">
+      <div class="column">
+        <section class="card map-card">
+          <div class="card-head">
+            <div>
+              <h2>Reported positions</h2>
+              <p class="sub" id="mapSubtitle">Latest position of each bus</p>
+            </div>
+          </div>
+          <div id="map" class="map" aria-label="Map of vehicle positions"></div>
+          <div class="map-legend">
+            <span><i class="dot dot-fresh"></i>Fresh (60 s or less)</span>
+            <span><i class="dot dot-stale"></i>Stale (over 60 s)</span>
+          </div>
+        </section>
+      </div>
+      <div class="column">
+        <section class="card fill">
+          <div class="card-head">
+            <div>
+              <h2>Vehicles</h2>
+              <p class="sub" id="vehiclesSubtitle">Watched buses</p>
+            </div>
+          </div>
+          <div class="scroll-area" id="vehicleTable"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      Vehicle positions: <a href="https://www.hsl.fi/en/opendata" target="_blank" rel="noopener">Helsinki Region Transport (HSL)</a>
+      via <a href="https://digitransit.fi/en/developers/apis/5-realtime-api/vehicle-positions/high-frequency-positioning/" target="_blank" rel="noopener">Digitransit</a>,
+      licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+      Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
+      Times are Helsinki time.
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="../shared/fleet-core.js"></script>
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/views.js"></script>
+  <script src="../shared/map.js"></script>
+  <script src="../shared/feed-connection.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

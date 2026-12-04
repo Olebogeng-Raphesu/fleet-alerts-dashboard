@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fleet alerts – v3 tested</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../shared/theme.css">
+</head>
+<body class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand">Pace</span>
+      <span class="brand-divider"></span>
+      <span class="product-name">Fleet alerts</span>
+      <span id="connectionStatus" class="status">Connecting…</span>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <section class="card control-bar">
+      <div class="page-title">
+        <h1 id="pageTitle">Fleet overview</h1>
+        <p class="sub" id="pageSubtitle">Waiting for data…</p>
+        <div class="chips" id="pageChips"></div>
+      </div>
+      <form class="toolbar" id="settingsForm" novalidate>
+        <label class="field">Mode
+          <select id="modeSelect" class="select">
+            <option value="live">Live feed</option>
+            <option value="replay">Replay</option>
+          </select>
+        </label>
+        <label class="field" data-live-only>Route ID
+          <input id="routeInput" class="input route" type="text" placeholder="Blank = any" title="The route ID is shown when you select a bus, e.g. route ID 4721 for line 721" maxlength="10" autocomplete="off">
+        </label>
+        <label class="field" data-live-only>Max buses
+          <input id="maxVehiclesInput" class="input narrow" type="number" min="1" max="200" step="1" value="15">
+        </label>
+        <label class="field" data-replay-only hidden>Speed
+          <select id="speedSelect" class="select">
+            <option value="1">1×</option>
+            <option value="5" selected>5×</option>
+            <option value="10">10×</option>
+          </select>
+        </label>
+        <label class="field" data-replay-only hidden>Replay file (blank = sample)
+          <input id="replayFileInput" class="input" type="file" accept=".json,.ndjson,.jsonl,.txt">
+        </label>
+        <button class="btn btn-primary" type="submit">Apply</button>
+        <label class="field">Operator
+          <input id="operatorInput" class="input" type="text" value="Thandi M." maxlength="60" autocomplete="off">
+        </label>
+        <p class="field-error" id="settingsError" role="alert"></p>
+      </form>
+    </section>
+
+    <main class="workspace">
+      <div class="column">
+        <section class="card map-card">
+          <div class="card-head">
+            <div>
+              <h2>Reported positions</h2>
+              <p class="sub" id="mapSubtitle">Latest position of each bus</p>
+            </div>
+          </div>
+          <div id="map" class="map" aria-label="Map of vehicle positions"></div>
+          <div class="map-legend">
+            <span><i class="dot dot-fresh"></i>Fresh (60 s or less)</span>
+            <span><i class="dot dot-stale"></i>Stale (over 60 s)</span>
+            <span><i class="dot dot-selected"></i>Selected report</span>
+          </div>
+        </section>
+
+        <section class="card fill">
+          <div class="card-head">
+            <div>
+              <h2>Vehicles</h2>
+              <p class="sub" id="vehiclesSubtitle">Needs attention first</p>
+            </div>
+          </div>
+          <div class="scroll-area" id="vehicleTable"></div>
+        </section>
+      </div>
+
+      <div class="column">
+        <section class="card fill" id="detailTabs">
+          <div class="tab-list" role="tablist">
+            <button type="button" role="tab" data-tab="report">Selected report</button>
+            <button type="button" role="tab" data-tab="notes">All notes <span class="tab-count" id="allNotesCount"></span></button>
+            <button type="button" role="tab" data-tab="checks">Feed checks</button>
+          </div>
+
+          <div class="scroll-area" data-panel="report" role="tabpanel">
+            <div class="section" id="reportHistory"></div>
+            <div class="section">
+              <div id="reportNotes"></div>
+              <form id="noteForm" class="note-form" hidden>
+                <label for="noteText" id="noteLabel">Add a note to this report</label>
+                <textarea id="noteText" class="textarea" maxlength="1000" placeholder="What did you check?"></textarea>
+                <p class="field-error" id="noteError" role="alert"></p>
+                <button class="btn btn-primary" type="submit">Save note</button>
+              </form>
+            </div>
+          </div>
+          <div class="scroll-area" data-panel="notes" role="tabpanel" id="allNotes"></div>
+          <div class="scroll-area" data-panel="checks" role="tabpanel" id="feedChecks"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      Vehicle positions: <a href="https://www.hsl.fi/en/opendata" target="_blank" rel="noopener">Helsinki Region Transport (HSL)</a>
+      via <a href="https://digitransit.fi/en/developers/apis/5-realtime-api/vehicle-positions/high-frequency-positioning/" target="_blank" rel="noopener">Digitransit</a>,
+      licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+      Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
+      Times are Helsinki time. Operator names are fictional.
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <script src="../shared/fleet-core.js"></script>
+  <script src="../shared/ui.js"></script>
+  <script src="../shared/views.js"></script>
+  <script src="../shared/map.js"></script>
+  <script src="../shared/feed-connection.js"></script>
+  <script src="../shared/selection-panel.js"></script>
+  <script src="replay.js"></script>
+  <script src="sample-replay.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
